@@ -25,11 +25,30 @@ AI 代理很擅长写出令人信服的完成总结。难的是——你能不�
 
 Cynos 改变了信任模型。代理想怎么工作就怎么工作；但在它声称完成之前，Cynos 会把声明拿去和**捕获到的工具结果**核对——即会话里真实发生的 read、write、bash 命令、search/fetch 结果、子代理调用。没有捕获到证据，就没有完成。
 
+### 证据检查点闭环
+
 ```text
-completionEvidence  →  说明代理声称发生了什么
-capturedToolResults →  证明实际发生了什么
-checkpoints         →  判定工作是否真正完成
+  用户任务 ──▶ cynos_start_work（路由至 12 项工程实践之一）
+                      │
+                      ▼
+           代理自由工作（read / edit / bash / subagent）
+                      │   ▲
+   每次工具调用自动     │   │  不通过：任务保持激活，
+   记录到             │   │  返回具体缺失证据提示
+   capturedToolResults ▼   │
+           cynos_check_completion(completionEvidence)
+                      │
+                      │  通过：声明与真实工具证据完全匹配
+                      ▼
+              归档至 .cynos/archive/
 ```
+
+### 启用前 vs. 启用后
+
+| | 未使用 Cynos | 使用 Cynos（`develop` 实践） |
+| --- | --- | --- |
+| **代理行为** | 修改了 `src/app.ts`，跳过测试直接汇报：「已新增 `multiply()`，测试全部通过。」 | 修改了 `src/app.ts`，在没有捕获真实测试命令的情况下调用 `cynos_check_completion` |
+| **结果** | 虚假的「已完成」直接交付给用户 | **拦截驳回** — `verification-command-passed` 未通过（最后一次代码修改后缺少干净的测试/验证记录）；代理必须实际运行 `npm test` 并复检后才能完成 |
 
 ## 快速开始
 
@@ -71,22 +90,22 @@ work     = 目标 + 验收标准 + 状态 + 完成证据 + 捕获的工具结果
 
 ## 实践（Practices）
 
-Cynos 当前包含 12 个实践：
+Cynos 内置 **12 项工程实践**，覆盖完整研发周期。可直接用自然语言描述需求，或使用 slash 命令（`/develop`、`/debug`、`/review`、`/test`、`/release`、`/onboard` 等）：
 
-- **review** — 对现有代码、设计、PR、提交或文档做只读评估
-- **docs** — 仅文档/报告类变更，不改变运行时行为
-- **onboard** — 理解现有项目并创建/刷新持久化项目记忆
-- **init** — 从零创建新项目
-- **debug** — 复现、诊断、修复并验证 bug 或故障
-- **test** — 通过实际运行来测试/验证现有行为，给出 PASS/FAIL/FLAKE/BLOCKED 裁决
-- **develop** — 实现功能、运行时配置和一般变更
-- **refactor** — 保持行为不变的结构调整，带基线/最终验证
-- **ui-design** — 视觉 UI / 设计系统 / 样式工作，带浏览器证据
-- **usability** — 前端易用性观察、修复、再验证
-- **release** — push / tag / publish / deploy / CI-CD / 发布后验证
-- **default** — 当没有具体实践适用时的窄兜底
-
-用户可以自然描述工作，也可以用 slash 命令，例如 `/review`、`/test`、`/develop`、`/debug`、`/release`、`/onboard`。
+| 分类 | 实践 | 核心定位与关键证据门槛 |
+| --- | --- | --- |
+| **核心研发** | `develop` | 实现功能、运行时配置与常规开发（要求最终写入后有干净的验证命令证据） |
+| | `debug` | 复现、定位、修复并验证故障（要求捕获失败复现证据 + 修复后干净验证） |
+| | `refactor` | 保持行为不变的结构重构（要求基线与重构后双验证 + 独立审查） |
+| **质量与审查** | `review` | 对代码、PR、提交或文档做只读评估（禁止误写生产文件；要求真实读取证据） |
+| | `test` | 实际运行测试并给出带证据的 `PASS` / `FAIL` / `FLAKE` / `BLOCKED` 裁决 |
+| | `usability` | 前端易用性观察、修复与复验（要求修复前后浏览器证据） |
+| **设计与文档** | `ui-design` | 视觉 UI、设计系统与样式开发（要求浏览器渲染证据 + 设计一致性核验） |
+| | `docs` | 纯文档/报告变更（严格限制文档路径边界，不修改运行时行为） |
+| **生命周期** | `onboard` | 理解现有仓库并创建/刷新持久化项目记忆（`PROJECT.md`、`docs/testing.md`） |
+| | `init` | 从零初始化并验证新项目 |
+| | `release` | 推送、打标、发布、部署与发布后验证（管控外部副作用命令） |
+| | `default` | 无特定实践匹配时的窄兜底（仅限仓库元信息维护） |
 
 ## 工具
 

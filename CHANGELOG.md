@@ -2,6 +2,20 @@
 
 All notable public changes to Cynos Engineer are documented here.
 
+## v0.30.0 - 2026-12-09
+
+Range: v0.29.0..HEAD / 范围：v0.29.0..HEAD
+
+### Documentation / 文档
+
+- add checkpoint loop diagram, grouped practices table, before/after example, and deduplicate CHANGELOG (1c79889, Jay Shen)
+
+### Engineering / 工程
+
+- stabilize compatibility matrix installs (7b2de37, JayShen)
+- bump bundled @cynos-ai/tools to 0.7.0, update Pi/dev baselines, and upgrade Actions to v7 (db4301c, Jay Shen)
+- split helpers.ts into paths, commands, git, and evidence modules (fb00ea0, Jay Shen)
+
 ## v0.29.0 - 2026-08-17
 
 Range: v0.28.5..HEAD / 范围：v0.28.5..HEAD
@@ -54,11 +68,3 @@ Range: v0.28.3..HEAD / 范围：v0.28.3..HEAD
 - Keep the npm runtime bundle readable and reproducible.
 - Move maintainer-only design history and test assets out of the public repository.
 - Pin development dependencies and document the public build, test, and release workflow.
-
-## v0.28.4 - 2026-08-17
-
-Range: v0.28.3..HEAD / 范围：v0.28.3..HEAD
-
-### Engineering / 工程
-
-- harden runtime and release verification (11fb0d7, JayShen)
