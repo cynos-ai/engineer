@@ -27,11 +27,30 @@ AI agents are great at producing convincing completion summaries. The hard part 
 
 Cynos changes the trust model. The agent works however it wants; before it claims done, Cynos checks the claim against **captured tool results** — the actual reads, writes, bash commands, search/fetch results, and subagent calls that happened in the session. No captured evidence, no completion.
 
+### Evidence Checkpoint Loop
+
 ```text
-completionEvidence  →  explains what the agent says happened
-capturedToolResults →  proves what actually happened
-checkpoints         →  decide whether the work is really complete
+  User Task ──▶ cynos_start_work (routes to 1 of 12 practices)
+                        │
+                        ▼
+             Agent works freely (read / edit / bash / subagent)
+                        │   ▲
+   every tool call      │   │  FAIL: work stays active with
+   auto-captured into   │   │  actionable missing evidence
+   capturedToolResults  ▼   │
+             cynos_check_completion(completionEvidence)
+                        │
+                        │  PASS: claim matches captured tool results
+                        ▼
+               Archived in .cynos/archive/
 ```
+
+### Before vs. After
+
+| | Without Cynos | With Cynos (`develop` practice) |
+| --- | --- | --- |
+| **Agent behavior** | Edits `src/app.ts`, skips running tests, writes *"Added `multiply()` and verified all tests pass."* | Edits `src/app.ts`, calls `cynos_check_completion` claiming tests passed without a captured test run |
+| **Outcome** | False **"done"** shipped silently to the user | **Blocked** — `verification-command-passed` fails (`no clean test/verification bash result captured after last production write`); agent runs real `npm test`, re-checks, and only then completes |
 
 ## Quick start
 
@@ -73,22 +92,22 @@ There is no activity state machine and no per-step ceremony. The agent starts a 
 
 ## Practices
 
-Cynos currently includes 12 practices:
+Cynos includes **12 specialized practices** grouped across the full engineering lifecycle. Users can describe work naturally or invoke slash commands (`/develop`, `/debug`, `/review`, `/test`, `/release`, `/onboard`, etc.):
 
-- **review** — read-only assessment of existing code, design, PRs, commits, or docs
-- **docs** — documentation/report-only changes with no runtime behavior change
-- **onboard** — understand an existing project and create/refresh durable project memory
-- **init** — create a new project from scratch
-- **debug** — reproduce, diagnose, fix, and verify bugs or failures
-- **test** — test/validate existing behavior by running it and reporting a PASS/FAIL/FLAKE/BLOCKED verdict
-- **develop** — implement features, runtime config, and general changes
-- **refactor** — behavior-preserving structural changes with baseline/final verification
-- **ui-design** — visual UI/design-system/styling work with browser evidence
-- **usability** — frontend usability observation, fix, and re-verification
-- **release** — push/tag/publish/deploy/CI-CD/post-release validation
-- **default** — narrow fallback when no specific practice fits
-
-Users can describe work naturally or use slash commands such as `/review`, `/test`, `/develop`, `/debug`, `/release`, and `/onboard`.
+| Category | Practice | Purpose & Key Evidence Gate |
+| --- | --- | --- |
+| **Core Engineering** | `develop` | Implement features, runtime config, and general changes (requires captured clean verification after final write) |
+| | `debug` | Reproduce, diagnose, fix, and verify bugs (requires captured failure reproduction + clean post-fix verification) |
+| | `refactor` | Behavior-preserving structural changes (requires baseline & post-refactor verification + reviewer check) |
+| **Quality & Review** | `review` | Read-only assessment of code, PRs, commits, or docs (blocks stray production writes; requires read evidence) |
+| | `test` | Run real tests/checks and report an evidenced `PASS` / `FAIL` / `FLAKE` / `BLOCKED` verdict |
+| | `usability` | Frontend usability observation, fix, and re-verification (requires before/after browser evidence) |
+| **Design & Docs** | `ui-design` | Visual UI, design-system, and styling work (requires browser render evidence + design alignment) |
+| | `docs` | Documentation and report-only changes (enforces docs-only path boundary; no runtime behavior edits) |
+| **Lifecycle** | `onboard` | Explore an existing repository and create/refresh durable project memory (`PROJECT.md`, `docs/testing.md`) |
+| | `init` | Scaffold and verify a brand-new project from scratch |
+| | `release` | Push, tag, publish, deploy, and post-release CI/CD validation (gates external side-effect commands) |
+| | `default` | Narrow fallback for repo metadata maintenance when no specialized practice applies |
 
 ## Tools
 
