@@ -23,17 +23,17 @@ jobs:
             pi_version: "0.84.2"
             node: 24
           - channel: current
-            pi_version: "0.84.2"
+            pi_version: "1.8.0"
             node: 22
           - channel: current
-            pi_version: "0.84.2"
+            pi_version: "1.8.0"
             node: 24
           - channel: latest
             pi_version: latest
             node: 24
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
